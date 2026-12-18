@@ -47,7 +47,9 @@ for a file named `file.md,` and silently skips it.
 
 1. Fork and clone this repository, and open it in its devcontainer.
 2. Make your changes, and test them with the commands below.
-3. Open a PR. CI tests the feature and builds both images as `pr-{N}` tags.
+3. Open a PR. CI tests the feature, and builds and smoke-tests both images.
+   It publishes no images; to try one, see the maintainer guide's
+   [Testing a PR build](docs/maintainer-guide.md#testing-a-pr-build).
 
 Commit types decide releases: `fix:` → patch, `feat:` → minor, `feat:`
 **with a `BREAKING CHANGE:` footer** → major, and `ci:`/`docs:`/`chore:`/`test:`
