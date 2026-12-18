@@ -93,9 +93,12 @@ jobs:
   build:
     needs: [changes, test-feature]
     runs-on: ubuntu-latest
+    # No packages: write, and nothing is pushed. This job runs the PR
+    # branch's own scripts, and a token that can push :pr-N can push every
+    # tag of the published images, :2 and :latest included. Releases push
+    # from release.yml, which runs only on main.
     permissions:
       contents: read
-      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -109,52 +112,13 @@ jobs:
         if: needs.changes.outputs.images == 'true' && matrix.variant == 'plcc-ng-full'
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL
 
-      - name: Log in to GHCR
-        if: needs.changes.outputs.images == 'true'
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Install devcontainer CLI
         if: needs.changes.outputs.images == 'true'
         run: npm install -g @devcontainers/cli
 
       - name: Build image and run smoke test
         if: needs.changes.outputs.images == 'true'
-        run: |
-          bash scripts/build-and-test.sh "${{ matrix.variant }}" \
-            "ghcr.io/ourplcc/devcontainers/${{ matrix.variant }}:pr-${{ github.event.pull_request.number }}"
-
-      - name: Push PR image
-        if: needs.changes.outputs.images == 'true'
-        run: docker push "ghcr.io/ourplcc/devcontainers/${{ matrix.variant }}:pr-${{ github.event.pull_request.number }}"
-
-  comment:
-    needs: [changes, build]
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    steps:
-      - name: Comment image tags on PR
-        # No images were built, so there are no tags to advertise.
-        if: needs.changes.outputs.images == 'true'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            await github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: [
-                '🐳 **PR images built** (amd64 only):',
-                '- `ghcr.io/ourplcc/devcontainers/plcc-ng:pr-${{ github.event.pull_request.number }}`',
-                '- `ghcr.io/ourplcc/devcontainers/plcc-ng-full:pr-${{ github.event.pull_request.number }}`',
-                '',
-                'To test, point a devcontainer.json `image` at one of these tags.'
-              ].join('\n')
-            })
+        run: bash scripts/build-and-test.sh "${{ matrix.variant }}"
 
   # The single check the ruleset should require.
   #
@@ -163,10 +127,6 @@ jobs:
   # leave the ruleset waiting on a name nothing reports, which hangs the PR on
   # "Expected — waiting for status to be reported" with no failure to point at.
   # This name never changes, so jobs can come and go without a ruleset edit.
-  #
-  # `comment` is deliberately excluded: it only posts image tags, needs
-  # pull-requests: write (unavailable on fork PRs), and must never block a
-  # merge.
   ci-gate:
     needs: [changes, test-feature, build]
     # Must run even when a dependency fails — without this the gate is itself
