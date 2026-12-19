@@ -83,10 +83,22 @@ tracks the feature's own version, not plcc-ng's.
 
 ## Testing a PR build
 
-CI pushes each PR's images as
-`ghcr.io/ourplcc/devcontainers/{plcc-ng,plcc-ng-full}:pr-{N}` (amd64 only)
-and comments the tags on the PR. Point any devcontainer.json `image` at one
-of those tags to try it.
+CI builds and smoke-tests each PR's images but pushes nothing: the build runs
+the PR branch's own scripts, and a token that could push a PR tag could push
+every tag of the published images. To try a PR's image, check out its branch
+and build it yourself:
+
+```bash
+bash scripts/build-and-test.sh plcc-ng   # or plcc-ng-full
+devcontainer exec --workspace-folder images/plcc-ng bash
+```
+
+The script tags the image `ghcr.io/ourplcc/devcontainers/plcc-ng:dev` and
+leaves its smoke-test container running, so the second command opens a shell
+in it. The image lives in the Docker that built it. Built in this repo's
+devcontainer, that is the container's own Docker-in-Docker, which the host
+cannot see; to point a project's devcontainer.json `image` at the `:dev` tag,
+run the script on the host instead.
 
 ## Local development
 
@@ -156,8 +168,7 @@ One-time steps when this repository is first published to GitHub:
   Since the `plan` job landed, a candidate is only produced by a commit that
   actually releases, so in practice **every new candidate is load-bearing**.
 
-- Safe to delete: `pr-{N}` tags, and candidates left over from before `plan`
-  existed — commits that built but published nothing. Verify rather than
+- Safe to delete: candidates left over from before `plan` existed — commits that built but published nothing. Verify rather than
   guess: a candidate is safe only if no release index references its digest.
 
   ```bash
@@ -167,7 +178,7 @@ One-time steps when this repository is first published to GitHub:
 
   # digests that releases depend on
   for t in $(curl -s -H "Authorization: Bearer $TOK" "https://ghcr.io/v2/$REPO/tags/list" \
-             | jq -r '.tags[]' | grep -Ev -- '-amd64$|-arm64$|^pr-'); do
+             | jq -r '.tags[]' | grep -Ev -- '-amd64$|-arm64$'); do
     curl -s -H "Authorization: Bearer $TOK" -H "Accept: $A" \
       "https://ghcr.io/v2/$REPO/manifests/$t" | jq -r '.manifests[]?.digest'
   done | sort -u
