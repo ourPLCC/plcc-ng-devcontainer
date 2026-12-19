@@ -1,3 +1,10 @@
+## [2.0.5](https://github.com/ourPLCC/plcc-ng-devcontainer/compare/v2.0.4...v2.0.5) (2026-12-19)
+
+
+### Bug Fixes
+
+* pin the Python feature version that passes pipx's trust check ([c35b291](https://github.com/ourPLCC/plcc-ng-devcontainer/commit/c35b291fbcaa5d85887bcbc108f08afce4327d9d))
+
 ## [2.0.4](https://github.com/ourPLCC/plcc-ng-devcontainer/compare/v2.0.3...v2.0.4) (2026-10-08)
 
 
