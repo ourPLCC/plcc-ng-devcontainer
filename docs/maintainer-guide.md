@@ -49,6 +49,30 @@ Image versions come from semantic-release; the **feature is versioned
 independently** — bump the `version` field in
 `src/plcc-ng/devcontainer-feature.json` in the same PR as any feature change.
 
+### When the `release` job fails
+
+**Do not re-run it once it has pushed to `main`.** semantic-release pushes the
+`CHANGELOG.md` commit, then the `vX.Y.Z` tag, and only then creates the
+GitHub release. A re-run checks out the commit the run started from, finds
+`main` ahead of it, logs "The local branch main is behind the remote one,
+therefore a new version won't be published", publishes nothing, and turns the
+run green, with `publish-images` still skipped. 2.0.4 was lost this way:
+tagged in October 2026, never published.
+
+To tell: compare `main` with the commit the run started from (the run's
+summary page shows it). If `main` has moved past it at all, whether by the
+release's own `chore(release): X.Y.Z [skip ci]` commit or by a later merge, a
+re-run will silently do nothing. Only while `main` is still at that commit is
+re-running the failed jobs safe.
+
+To recover, fix whatever made the job fail, then publish the next patch
+release: merge a PR whose only commit is
+`git commit --allow-empty -m "fix: publish the release that failed"`. Its CI
+skips the image builds, since no file changed, and the release it triggers
+builds and publishes the images and the GitHub release as usual. Recovering
+this way keeps every publish inside the Release workflow, which holds the
+credentials for it.
+
 ## Nightly plcc-ng bump
 
 `check-plcc-ng-release.yml` runs nightly at 09:00 UTC (and via **Run
