@@ -141,7 +141,7 @@ bash scripts/reuse.sh lint
 
 The repo's own devcontainer (`.devcontainer/devcontainer.json`) includes
 Node, Docker-in-Docker, and the devcontainer CLI, so all of the above works
-inside it. Open it in VS Code on your own machine, not a Codespace; see
+inside it. How to open it, locally or in a Codespace, is in
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Initial repository setup (bootstrap)
